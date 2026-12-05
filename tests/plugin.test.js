@@ -2,12 +2,12 @@
 //
 // Runs two ways:
 //   1. Always: against a hand-built fake token stream (no dependency on
-//      any CDRCA checkout — this is what runs on a bare `npm install`).
-//   2. If CDRCA_RUNTIME_PATH is set (CI sets this to a checkout of
-//      github.com/MrGrimJoe/cdrca-ready-for-the-real-world): the SAME
+//      any Newbaru checkout — this is what runs on a bare `npm install`).
+//   2. If NEWBARU_RUNTIME_PATH is set (CI sets this to a checkout of
+//      github.com/MrGrimJoe/newbaru): the SAME
 //      assertions again, but tokenized by the real
 //      Back-end/Transpiler/Tokenizer.js. This is worth doing separately
-//      from the hand-built tokens: cdrca-reactive-state's own tests
+//      from the hand-built tokens: newbaru-reactive-state's own tests
 //      document a real tokenizer bug (single-character tokens getting
 //      their `.type` corrupted by whatever token follows them) that a
 //      hand-rolled fake tokenizer would never surface.
@@ -38,7 +38,7 @@ function runSharedAssertions(parseFn, label) {
     const result = parseFn('pythonapi getUsers = GET "/api/users"');
     assert.ok(result, "expected a result");
     assert.strictEqual(result.type, "JS_BLOCK");
-    assert.ok(result.prams.code.includes('window.CDRCA.pythonmaster["getUsers"]'));
+    assert.ok(result.prams.code.includes('window.NEWBARU.pythonmaster["getUsers"]'));
     assert.ok(result.prams.code.includes('method: "GET"'));
     assert.ok(result.prams.code.includes('fetch("/api/users"'));
   });
@@ -46,7 +46,7 @@ function runSharedAssertions(parseFn, label) {
   test(`${label}: pythonapi POST compiles correctly`, () => {
     const result = parseFn('pythonapi createUser = POST "/api/users"');
     assert.ok(result.prams.code.includes('method: "POST"'));
-    assert.ok(result.prams.code.includes('window.CDRCA.pythonmaster["createUser"]'));
+    assert.ok(result.prams.code.includes('window.NEWBARU.pythonmaster["createUser"]'));
   });
 
   test(`${label}: lowercase method is upcased`, () => {
@@ -81,12 +81,12 @@ test("bad syntax: missing quoted path throws a clear error", () => {
   assert.throws(() => parseWithFakeTokenizer("pythonapi getUsers = GET api/users"), /expected a quoted path/);
 });
 
-const RUNTIME_PATH = process.env.CDRCA_RUNTIME_PATH;
+const RUNTIME_PATH = process.env.NEWBARU_RUNTIME_PATH;
 
 if (!RUNTIME_PATH) {
   console.log(
-    "\n(Skipping the real-tokenizer pass — set CDRCA_RUNTIME_PATH to a checkout of " +
-      "github.com/MrGrimJoe/cdrca-ready-for-the-real-world to also run these assertions " +
+    "\n(Skipping the real-tokenizer pass — set NEWBARU_RUNTIME_PATH to a checkout of " +
+      "github.com/MrGrimJoe/newbaru to also run these assertions " +
       "through the real Tokenizer.js, not just the hand-built fake one.)"
   );
   report();
@@ -95,7 +95,7 @@ if (!RUNTIME_PATH) {
   try {
     defaultTokenizer = require(path.join(RUNTIME_PATH, "Back-end", "Transpiler", "Tokenizer.js")).defaultTokenizer;
   } catch (e) {
-    console.log(`\nCould not load the real Tokenizer.js from CDRCA_RUNTIME_PATH: ${e.message}`);
+    console.log(`\nCould not load the real Tokenizer.js from NEWBARU_RUNTIME_PATH: ${e.message}`);
     report();
     process.exit(process.exitCode || 0);
   }

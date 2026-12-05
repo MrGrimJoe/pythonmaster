@@ -39,9 +39,9 @@ function waitForPort(getLog, timeoutMs) {
   const start = Date.now();
   return new Promise((resolve, reject) => {
     const check = () => {
-      const match = /CDRCA_PORT=(\d+)/.exec(getLog());
+      const match = /NEWBARU_PORT=(\d+)/.exec(getLog());
       if (match) return resolve(Number(match[1]));
-      if (Date.now() - start > timeoutMs) return reject(new Error("timed out waiting for CDRCA_PORT"));
+      if (Date.now() - start > timeoutMs) return reject(new Error("timed out waiting for NEWBARU_PORT"));
       setTimeout(check, 250);
     };
     check();
@@ -71,10 +71,10 @@ test("pythonmaster new scaffolds the expected files", () => {
   const result = spawnSync(process.execPath, [CLI, "new", "demo"], { cwd: WORK_ROOT, encoding: "utf8" });
   assert.strictEqual(result.status, 0, result.stderr);
   const projectDir = path.join(WORK_ROOT, "demo");
-  for (const f of ["cdrca.json", "main.py", "db.py", "index.html", "requirements.txt", "assets/style.css"]) {
+  for (const f of ["newbaru.json", "main.py", "db.py", "index.html", "requirements.txt", "assets/style.css"]) {
     assert.ok(fs.existsSync(path.join(projectDir, f)), `missing ${f}`);
   }
-  const manifest = JSON.parse(fs.readFileSync(path.join(projectDir, "cdrca.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(projectDir, "newbaru.json"), "utf8"));
   assert.strictEqual(manifest.runtime, "python");
   assert.strictEqual(manifest.entry, "main.py");
 });
@@ -148,7 +148,7 @@ test("pythonmaster run outside a python-runtime project fails clearly", () => {
   fs.mkdirSync(emptyDir);
   const result = spawnSync(process.execPath, [CLI, "run"], { cwd: emptyDir, encoding: "utf8" });
   assert.notStrictEqual(result.status, 0);
-  assert.ok(/no cdrca\.json/.test(result.stderr));
+  assert.ok(/no newbaru\.json/.test(result.stderr));
 });
 
 report();

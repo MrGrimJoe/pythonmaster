@@ -1,12 +1,12 @@
-// Checks the committed CDRCA package, pythonmaster-<version>.mrmib, in the repo
-// root -- with nothing but Node, no cdrca binary needed.
+// Checks the committed Newbaru package, pythonmaster-<version>.ba, in the repo
+// root -- with nothing but Node, no newbaru binary needed.
 //
-// A .mrmib is a gzip'd tar (format: cli/src/mrmib.rs in the main CDRCA repo).
-// The first entry is .mrmib-meta.json; its payloadSha256 covers every byte of
-// the tar stream after that entry. These tests fail if plugin.js or cdrca.json
-// changed without the .mrmib being rebuilt, and if the archive is corrupted.
+// A .ba is a gzip'd tar (format: cli/src/ba.rs in the main Newbaru repo).
+// The first entry is .ba-meta.json; its payloadSha256 covers every byte of
+// the tar stream after that entry. These tests fail if plugin.js or newbaru.json
+// changed without the .ba being rebuilt, and if the archive is corrupted.
 //
-// To rebuild it (from the repo root):   cdrca pack --out pythonmaster-<version>.mrmib
+// To rebuild it (from the repo root):   nbaru pack --out pythonmaster-<version>.ba
 
 const fs = require("fs");
 const path = require("path");
@@ -15,8 +15,8 @@ const crypto = require("crypto");
 const { test, report, assert } = require("./harness");
 
 const root = path.join(__dirname, "..");
-const manifest = JSON.parse(fs.readFileSync(path.join(root, "cdrca.json"), "utf8"));
-const file = path.join(root, `${manifest.name}-${manifest.version}.mrmib`);
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "newbaru.json"), "utf8"));
+const file = path.join(root, `${manifest.name}-${manifest.version}.ba`);
 
 // Minimal tar reader: returns [{ name, data, end }] where `end` is the offset
 // just past the entry (data padded to 512).
@@ -36,10 +36,10 @@ function readTar(buf) {
   return entries;
 }
 
-test(`${path.basename(file)} exists for the version in cdrca.json`, () => {
+test(`${path.basename(file)} exists for the version in newbaru.json`, () => {
   assert.ok(
     fs.existsSync(file),
-    `missing ${path.basename(file)} -- run \`cdrca pack --out ${path.basename(file)}\` from the repo root`
+    `missing ${path.basename(file)} -- run \`nbaru pack --out ${path.basename(file)}\` from the repo root`
   );
 });
 
@@ -47,10 +47,10 @@ const tar = fs.existsSync(file) ? zlib.gunzipSync(fs.readFileSync(file)) : Buffe
 const entries = readTar(tar);
 const byName = Object.fromEntries(entries.map((e) => [e.name, e]));
 
-test("first entry is .mrmib-meta.json, and it names this package and version", () => {
-  assert.strictEqual(entries[0] && entries[0].name, ".mrmib-meta.json");
+test("first entry is .ba-meta.json, and it names this package and version", () => {
+  assert.strictEqual(entries[0] && entries[0].name, ".ba-meta.json");
   const meta = JSON.parse(entries[0].data.toString("utf8"));
-  assert.strictEqual(meta.mrmibFormatVersion, 1);
+  assert.strictEqual(meta.baFormatVersion, 1);
   assert.strictEqual(meta.manifest.name, manifest.name);
   assert.strictEqual(meta.manifest.version, manifest.version);
 });
@@ -61,16 +61,16 @@ test("payloadSha256 matches every byte after the meta entry (archive is intact)"
   assert.strictEqual(actual, meta.payloadSha256);
 });
 
-test("packs exactly cdrca.json and plugin.js, byte-identical to the repo's copies", () => {
+test("packs exactly newbaru.json and plugin.js, byte-identical to the repo's copies", () => {
   const payload = entries.slice(1).map((e) => e.name).sort();
-  assert.deepStrictEqual(payload, ["cdrca.json", "plugin.js"]);
+  assert.deepStrictEqual(payload, ["newbaru.json", "plugin.js"]);
   assert.ok(
     byName["plugin.js"].data.equals(fs.readFileSync(path.join(root, "plugin.js"))),
-    "plugin.js changed since the .mrmib was built -- rebuild it with `cdrca pack`"
+    "plugin.js changed since the .ba was built -- rebuild it with `nbaru pack`"
   );
   assert.ok(
-    byName["cdrca.json"].data.equals(fs.readFileSync(path.join(root, "cdrca.json"))),
-    "cdrca.json changed since the .mrmib was built -- rebuild it with `cdrca pack`"
+    byName["newbaru.json"].data.equals(fs.readFileSync(path.join(root, "newbaru.json"))),
+    "newbaru.json changed since the .ba was built -- rebuild it with `nbaru pack`"
   );
 });
 

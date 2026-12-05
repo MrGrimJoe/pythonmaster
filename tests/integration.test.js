@@ -1,9 +1,9 @@
 // Full-pipeline integration test: our plugin.js, staged exactly the way
-// `cdrca install` stages an ecosystem plugin (Plugins/<name>/plugin.js +
-// plugins.json), loaded through CDRCA's REAL plugin.js host and run
+// `nbaru install` stages an ecosystem plugin (Plugins/<name>/plugin.js +
+// plugins.json), loaded through Newbaru's REAL plugin.js host and run
 // through the REAL Transpiler/index.js — not a mock of either.
 //
-// This is a close copy of cdrca-reactive-state's own
+// This is a close copy of newbaru-reactive-state's own
 // tests/integration.test.js (same repo, same patches, same staging
 // mechanism) — see that file's comments for the full rationale behind
 // each patch. It's copied rather than shared because the two plugins are
@@ -11,8 +11,8 @@
 // well-commented patches is cheaper than adding a cross-plugin
 // dependency for it.
 //
-// Needs a local checkout of github.com/MrGrimJoe/cdrca-ready-for-the-real-world.
-// Point CDRCA_RUNTIME_PATH at <checkout>/cli/src/templates/cdrca-runtime
+// Needs a local checkout of github.com/MrGrimJoe/newbaru.
+// Point NEWBARU_RUNTIME_PATH at <checkout>/cli/src/templates/newbaru-runtime
 // (the directory that directly contains Back-end/) to run this test;
 // otherwise it prints why it's skipping and exits 0.
 
@@ -21,19 +21,19 @@ const path = require("path");
 const os = require("os");
 const { test, report, assert } = require("./harness");
 
-const RUNTIME_PATH = process.env.CDRCA_RUNTIME_PATH;
+const RUNTIME_PATH = process.env.NEWBARU_RUNTIME_PATH;
 
 if (!RUNTIME_PATH) {
   console.log(
-    "SKIPPED: set CDRCA_RUNTIME_PATH to <checkout of MrGrimJoe/cdrca-ready-for-the-real-world>" +
-      "/cli/src/templates/cdrca-runtime to run the full pipeline integration test."
+    "SKIPPED: set NEWBARU_RUNTIME_PATH to <checkout of MrGrimJoe/newbaru>" +
+      "/cli/src/templates/newbaru-runtime to run the full pipeline integration test."
   );
   report();
   process.exit(0);
 }
 
-// Never touches CDRCA_RUNTIME_PATH itself — works on a throwaway copy,
-// same precaution cdrca-reactive-state's test takes (see its comment on
+// Never touches NEWBARU_RUNTIME_PATH itself — works on a throwaway copy,
+// same precaution newbaru-reactive-state's test takes (see its comment on
 // why: this used to rewrite plugins.json and drop a stray plugin file
 // into whatever real tree was pointed at it).
 const WORK_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "pythonmaster-integration-"));
@@ -146,7 +146,7 @@ ensurePatched(path.join(transpilerDir, "Partial_transpiler.js"), [
   },
 ]);
 
-// Stage pythonmaster exactly the way `cdrca install pythonmaster` would.
+// Stage pythonmaster exactly the way `nbaru install pythonmaster` would.
 fs.mkdirSync(path.join(pluginsDir, "pythonmaster"), { recursive: true });
 fs.copyFileSync(path.join(__dirname, "..", "plugin.js"), path.join(pluginsDir, "pythonmaster", "plugin.js"));
 fs.writeFileSync(
@@ -167,12 +167,12 @@ const T = require(path.join(transpilerDir, "index.js"));
 
 function transpile(body) {
   const src = `!--- SCENE Main :: t ---\n\n${body}\n\n!---END---`;
-  return T.transpile({ "index.cdrca": src }, {});
+  return T.transpile({ "index.rz": src }, {});
 }
 
 test("pythonapi directive reaches the final generated output", () => {
   const out = transpile('pythonapi getUsers = GET "/api/users"');
-  assert.ok(out.includes('window.CDRCA.pythonmaster["getUsers"]'), "pythonapi declaration missing from output");
+  assert.ok(out.includes('window.NEWBARU.pythonmaster["getUsers"]'), "pythonapi declaration missing from output");
   assert.ok(out.includes('fetch("/api/users"'), "fetch call missing from output");
   assert.ok(out.includes('method: "GET"'), "HTTP method missing from output");
 });
@@ -185,8 +185,8 @@ test("two pythonapi directives in the same scene don't get glued together by ASI
   const out = transpile(
     ['pythonapi getUsers = GET "/api/users"', 'pythonapi createUser = POST "/api/users"'].join("\n\n")
   );
-  assert.ok(out.includes('window.CDRCA.pythonmaster["getUsers"]'));
-  assert.ok(out.includes('window.CDRCA.pythonmaster["createUser"]'));
+  assert.ok(out.includes('window.NEWBARU.pythonmaster["getUsers"]'));
+  assert.ok(out.includes('window.NEWBARU.pythonmaster["createUser"]'));
   // The output should contain two separate IIFE statements, not one
   // nested inside a call to the other.
   const iifeCount = (out.match(/\}\)\(\);/g) || []).length;
@@ -223,7 +223,7 @@ test("the generated code actually runs: calling the declared function fetches th
   };
   // The full transpiled scene references the 3D/animation runtime
   // regardless of which plugin's JS_BLOCK is present — stub the same way
-  // cdrca-reactive-state's integration test does.
+  // newbaru-reactive-state's integration test does.
   dom.window.THREE = {
     DataTexture: function () {
       return {};
@@ -234,8 +234,8 @@ test("the generated code actually runs: calling the declared function fetches th
 
   dom.window.eval(out);
 
-  assert.ok(typeof dom.window.CDRCA.pythonmaster.getUsers === "function", "getUsers was not defined");
-  return dom.window.CDRCA.pythonmaster.getUsers().then(() => {
+  assert.ok(typeof dom.window.NEWBARU.pythonmaster.getUsers === "function", "getUsers was not defined");
+  return dom.window.NEWBARU.pythonmaster.getUsers().then(() => {
     assert.strictEqual(calls.length, 1);
     assert.strictEqual(calls[0].url, "/api/users");
     assert.strictEqual(calls[0].opts.method, "GET");

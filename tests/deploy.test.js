@@ -27,7 +27,7 @@ function haveBinary(name) {
 const projectDir = path.join(WORK_ROOT, "proj");
 fs.mkdirSync(projectDir);
 fs.writeFileSync(
-  path.join(projectDir, "cdrca.json"),
+  path.join(projectDir, "newbaru.json"),
   JSON.stringify({ runtime: "python", entry: "main.py" })
 );
 fs.writeFileSync(path.join(projectDir, "main.py"), "# placeholder\n");

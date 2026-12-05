@@ -1,8 +1,8 @@
 // Runs every test file in this directory as its own process.
 // Usage: node tests/run.js
 //
-// Set CDRCA_RUNTIME_PATH to <checkout of MrGrimJoe/cdrca-ready-for-the-
-// real-world>/cli/src/templates/cdrca-runtime to also run the real-
+// Set NEWBARU_RUNTIME_PATH to <checkout of MrGrimJoe/newbaru-ready-for-the-
+// real-world>/cli/src/templates/newbaru-runtime to also run the real-
 // tokenizer assertions in plugin.test.js and the full pipeline test in
 // integration.test.js. Without it, those two print what they skipped
 // and why, and everything else still runs.
@@ -14,7 +14,7 @@ const files = [
   "cli.test.js",
   "deploy.test.js",
   "integration.test.js",
-  "mrmib.test.js",
+  "ba.test.js",
 ];
 let anyFailed = false;
 

@@ -8,7 +8,7 @@ on:
 jobs:
   # -------------------------------------------------------------------
   # Unit tests + the real full-pipeline integration test, run against
-  # an actual checkout of the main CDRCA repo (not a mock of it).
+  # an actual checkout of the main Newbaru repo (not a mock of it).
   # -------------------------------------------------------------------
   test:
     runs-on: ubuntu-latest
@@ -18,11 +18,11 @@ jobs:
         with:
           path: pythonmaster
 
-      - name: Checkout main CDRCA repo (for the real transpiler/tokenizer)
+      - name: Checkout main Newbaru repo (for the real transpiler/tokenizer)
         uses: actions/checkout@v4
         with:
-          repository: MrGrimJoe/cdrca-ready-for-the-real-world
-          path: cdrca-runtime-checkout
+          repository: MrGrimJoe/newbaru
+          path: newbaru-runtime-checkout
 
       - uses: actions/setup-node@v4
         with:
@@ -39,19 +39,19 @@ jobs:
       - name: Run the full test suite
         working-directory: pythonmaster
         env:
-          # cdrca-reactive-state's own tests use this exact convention:
+          # newbaru-reactive-state's own tests use this exact convention:
           # point at the directory that directly contains Back-end/, not
           # the repo root.
-          CDRCA_RUNTIME_PATH: ${{ github.workspace }}/cdrca-runtime-checkout/cli/src/templates/cdrca-runtime
+          NEWBARU_RUNTIME_PATH: ${{ github.workspace }}/newbaru-runtime-checkout/cli/src/templates/newbaru-runtime
         run: node tests/run.js
 
-      - name: Show what CDRCA_RUNTIME_PATH resolved to, for debugging a future path change
+      - name: Show what NEWBARU_RUNTIME_PATH resolved to, for debugging a future path change
         if: always()
         run: |
-          echo "CDRCA_RUNTIME_PATH=$CDRCA_RUNTIME_PATH"
-          ls -la "$CDRCA_RUNTIME_PATH/Back-end/Transpiler" 2>&1 | head -20 || echo "(path did not resolve — main repo's layout may have changed; update the path above)"
+          echo "NEWBARU_RUNTIME_PATH=$NEWBARU_RUNTIME_PATH"
+          ls -la "$NEWBARU_RUNTIME_PATH/Back-end/Transpiler" 2>&1 | head -20 || echo "(path did not resolve — main repo's layout may have changed; update the path above)"
         env:
-          CDRCA_RUNTIME_PATH: ${{ github.workspace }}/cdrca-runtime-checkout/cli/src/templates/cdrca-runtime
+          NEWBARU_RUNTIME_PATH: ${{ github.workspace }}/newbaru-runtime-checkout/cli/src/templates/newbaru-runtime
 
   # -------------------------------------------------------------------
   # Real SSH deploy, end to end: an actual local sshd + systemd on the
@@ -175,13 +175,13 @@ jobs:
           cat /tmp/redeploy-output.log 2>&1 || true
 
   # -------------------------------------------------------------------
-  # The CDRCA package: pythonmaster-<version>.mrmib, built by the real
-  # `cdrca pack` from the real CDRCA CLI source. Proves the .mrmib
-  # committed in this repo is up to date, that `cdrca install` accepts it,
+  # The Newbaru package: pythonmaster-<version>.ba, built by the real
+  # `nbaru pack` from the real Newbaru CLI source. Proves the .ba
+  # committed in this repo is up to date, that `nbaru install` accepts it,
   # and leaves a freshly built copy as an artifact (attached to the
   # release on a version tag).
   # -------------------------------------------------------------------
-  mrmib:
+  ba:
     runs-on: ubuntu-latest
     permissions:
       contents: write   # only used to attach the file to a release on a tag
@@ -191,70 +191,70 @@ jobs:
         with:
           path: pythonmaster
 
-      - name: Checkout main CDRCA repo (the `cdrca` CLI source)
+      - name: Checkout main Newbaru repo (the `nbaru` CLI source)
         uses: actions/checkout@v4
         with:
-          repository: MrGrimJoe/cdrca-ready-for-the-real-world
-          path: cdrca-checkout
+          repository: MrGrimJoe/newbaru
+          path: newbaru-checkout
 
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: cdrca-checkout/cli
+          workspaces: newbaru-checkout/cli
 
-      - name: Build the cdrca CLI
-        working-directory: cdrca-checkout/cli
+      - name: Build the nbaru CLI
+        working-directory: newbaru-checkout/cli
         run: cargo build --release --locked
 
       - name: Read the package version
         id: pkg
         working-directory: pythonmaster
         run: |
-          VERSION="$(node -p "require('./cdrca.json').version")"
+          VERSION="$(node -p "require('./newbaru.json').version")"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           case "$GITHUB_REF" in
             refs/tags/v*)
               if [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
-                echo "::error::tag $GITHUB_REF_NAME does not match cdrca.json version $VERSION"
+                echo "::error::tag $GITHUB_REF_NAME does not match newbaru.json version $VERSION"
                 exit 1
               fi
               ;;
           esac
 
-      - name: Pack with the real `cdrca pack`
+      - name: Pack with the real `nbaru pack`
         working-directory: pythonmaster
         run: |
-          "$GITHUB_WORKSPACE/cdrca-checkout/cli/target/release/cdrca" pack --out "$RUNNER_TEMP/pythonmaster-${{ steps.pkg.outputs.version }}.mrmib"
+          "$GITHUB_WORKSPACE/newbaru-checkout/cli/target/release/nbaru" pack --out "$RUNNER_TEMP/pythonmaster-${{ steps.pkg.outputs.version }}.ba"
 
-      - name: The committed .mrmib must match what pack builds now
+      - name: The committed .ba must match what pack builds now
         working-directory: pythonmaster
         run: |
-          CDRCA="$GITHUB_WORKSPACE/cdrca-checkout/cli/target/release/cdrca"
-          NAME="pythonmaster-${{ steps.pkg.outputs.version }}.mrmib"
-          test -f "$NAME" || { echo "::error::$NAME is not committed in the repo root. Run: cdrca pack --out $NAME"; exit 1; }
-          built="$("$CDRCA" info "$RUNNER_TEMP/$NAME" | grep 'payload integrity')"
-          committed="$("$CDRCA" info "$NAME" | grep 'payload integrity')"
+          NB="$GITHUB_WORKSPACE/newbaru-checkout/cli/target/release/nbaru"
+          NAME="pythonmaster-${{ steps.pkg.outputs.version }}.ba"
+          test -f "$NAME" || { echo "::error::$NAME is not committed in the repo root. Run: nbaru pack --out $NAME"; exit 1; }
+          built="$("$NB" info "$RUNNER_TEMP/$NAME" | grep 'payload integrity')"
+          committed="$("$NB" info "$NAME" | grep 'payload integrity')"
           echo "built:     $built"
           echo "committed: $committed"
           if [ "$built" != "$committed" ]; then
-            echo "::error::$NAME is out of date (plugin.js or cdrca.json changed). Rebuild it: cdrca pack --out $NAME, and commit it."
+            echo "::error::$NAME is out of date (plugin.js or newbaru.json changed). Rebuild it: nbaru pack --out $NAME, and commit it."
             exit 1
           fi
 
-      - name: cdrca can install it
+      - name: nbaru can install it
         run: |
           export HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME"
           mkdir "$RUNNER_TEMP/proj" && cd "$RUNNER_TEMP/proj"
-          echo '{"name":"demo","version":"0.1.0","description":"demo","type":"app","entry":"main.cdrca","icon":"","author":"","license":"IOSL","repository":"","dependencies":{},"permissions":[]}' > cdrca.json
-          : > main.cdrca
-          echo y | "$GITHUB_WORKSPACE/cdrca-checkout/cli/target/release/cdrca" install "$RUNNER_TEMP/pythonmaster-${{ steps.pkg.outputs.version }}.mrmib"
-          "$GITHUB_WORKSPACE/cdrca-checkout/cli/target/release/cdrca" list | grep -F "pythonmaster@${{ steps.pkg.outputs.version }}"
+          echo '{"name":"demo","version":"0.1.0","description":"demo","type":"app","entry":"main.rz","icon":"","author":"","license":"IOSL","repository":"","dependencies":{},"permissions":[]}' > newbaru.json
+          : > main.rz
+          echo y | "$GITHUB_WORKSPACE/newbaru-checkout/cli/target/release/nbaru" install "$RUNNER_TEMP/pythonmaster-${{ steps.pkg.outputs.version }}.ba"
+          "$GITHUB_WORKSPACE/newbaru-checkout/cli/target/release/nbaru" list | grep -F "pythonmaster@${{ steps.pkg.outputs.version }}"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: pythonmaster-mrmib
-          path: ${{ runner.temp }}/pythonmaster-${{ steps.pkg.outputs.version }}.mrmib
+          name: pythonmaster-ba
+          path: ${{ runner.temp }}/pythonmaster-${{ steps.pkg.outputs.version }}.ba
           if-no-files-found: error
           retention-days: 30
 
@@ -262,4 +262,4 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: ${{ runner.temp }}/pythonmaster-${{ steps.pkg.outputs.version }}.mrmib
+          files: ${{ runner.temp }}/pythonmaster-${{ steps.pkg.outputs.version }}.ba

@@ -1,0 +1,14 @@
+{
+  "name": "pythonmaster",
+  "version": "0.1.0",
+  "description": "Python/FastAPI backend integration for Newbaru. Lets .rz files declare backend API calls (pythonapi), and ships a companion CLI (bin/pythonmaster.js) that scaffolds and runs real Python/FastAPI projects. Does not modify the Newbaru compiler or CLI.",
+  "type": "plugin",
+  "entry": "plugin.js",
+  "icon": "",
+  "author": "",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "repository": "",
+  "dependencies": {},
+  "permissions": [],
+  "uses": [["syntax", "customRule"]]
+}

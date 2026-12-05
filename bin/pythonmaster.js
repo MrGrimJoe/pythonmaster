@@ -4,15 +4,15 @@
 // pythonmaster CLI — the unsandboxed half of this package.
 //
 // WHY THIS IS A SEPARATE BINARY AND NOT PART OF plugin.js:
-// CDRCA's transpiler plugin sandbox (see plugin.js's header comment, and
-// docs/PLUGIN-PERMISSIONS.md) has no hook for "before `cdrca new` runs"
-// or "before `cdrca run`/`cdrca deploy` runs" — the only hooks that
-// exist fire during parsing/transpiling a .cdrca file. So project
+// Newbaru's transpiler plugin sandbox (see plugin.js's header comment, and
+// docs/PLUGIN-PERMISSIONS.md) has no hook for "before `nbaru new` runs"
+// or "before `nbaru run`/`newbaru deploy` runs" — the only hooks that
+// exist fire during parsing/transpiling a .rz file. So project
 // scaffolding, running a Python process, and deployment cannot be
-// transpiler-plugin hooks today without changes to CDRCA's own CLI,
+// transpiler-plugin hooks today without changes to Newbaru's own CLI,
 // which this package intentionally does not make. Instead, this file is
-// a normal, unsandboxed Node script — the same pattern CDRCA's own
-// npm/bin/cdrca.js wrapper uses to add convenience commands in front of
+// a normal, unsandboxed Node script — the same pattern Newbaru's own
+// npm/bin/newbaru.js wrapper uses to add convenience commands in front of
 // the real compiled binary.
 //
 // Usage:
@@ -99,7 +99,7 @@ function cmdNew(projectName) {
   copyTemplate(TEMPLATE_DIR, destDir, { __PROJECT_NAME__: projectName });
 
   log(`Created ${projectName}/`);
-  log("  cdrca.json   (runtime: python)");
+  log("  newbaru.json   (runtime: python)");
   log("  main.py");
   log("  db.py        (SQLite — smallest useful data layer)");
   log("  index.html");
@@ -114,21 +114,21 @@ function cmdNew(projectName) {
 // --------------------------------------------------------------- run / add
 
 function readProjectManifest() {
-  const manifestPath = path.join(process.cwd(), "cdrca.json");
+  const manifestPath = path.join(process.cwd(), "newbaru.json");
   if (!fs.existsSync(manifestPath)) {
-    fail("no cdrca.json in this directory. Run this inside a project created with 'pythonmaster new'.");
+    fail("no newbaru.json in this directory. Run this inside a project created with 'pythonmaster new'.");
   }
   let manifest;
   try {
     manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   } catch (e) {
-    fail(`cdrca.json is not valid JSON (${e.message})`);
+    fail(`newbaru.json is not valid JSON (${e.message})`);
   }
   if (manifest.runtime !== "python") {
-    fail(`cdrca.json's "runtime" is not "python" (got: ${JSON.stringify(manifest.runtime)}). pythonmaster only runs python-runtime projects.`);
+    fail(`newbaru.json's "runtime" is not "python" (got: ${JSON.stringify(manifest.runtime)}). pythonmaster only runs python-runtime projects.`);
   }
   if (!manifest.entry) {
-    fail('cdrca.json is missing an "entry" field (e.g. "main.py")');
+    fail('newbaru.json is missing an "entry" field (e.g. "main.py")');
   }
   const entryPath = path.join(process.cwd(), manifest.entry);
   if (!fs.existsSync(entryPath)) {
@@ -214,7 +214,7 @@ async function cmdRun(flags) {
   const port = await findFreePort();
   const reload = !flags.includes("--prod");
 
-  log(`CDRCA_PORT=${port}`);
+  log(`NEWBARU_PORT=${port}`);
   log(`Starting ${manifest.entry} on http://127.0.0.1:${port} ...${reload ? " (reload on — use --prod to disable)" : ""}`);
 
   const child = spawn(pythonBin, [entryPath], {
@@ -596,7 +596,7 @@ async function cmdDeploy() {
 // --------------------------------------------------------------- main
 
 function printHelp() {
-  log("pythonmaster — Python/FastAPI backends for CDRCA");
+  log("pythonmaster — Python/FastAPI backends for Newbaru");
   log("");
   log("  pythonmaster new <name>     scaffold a new python-runtime project");
   log("  pythonmaster run [--prod]   install deps and start it (reload on by default)");

@@ -1,6 +1,6 @@
-// Tiny, dependency-free test harness (copied from cdrca-reactive-state's
+// Tiny, dependency-free test harness (copied from newbaru-reactive-state's
 // tests/harness.js -- same convention, kept identical on purpose so
-// anyone familiar with one CDRCA plugin's tests recognizes the other).
+// anyone familiar with one Newbaru plugin's tests recognizes the other).
 // Run with:
 //   node tests/run.js
 //
