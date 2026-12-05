@@ -21,7 +21,7 @@ jobs:
       - name: Checkout main Newbaru repo (for the real transpiler/tokenizer)
         uses: actions/checkout@v4
         with:
-          repository: MrGrimJoe/newbaru
+          repository: MrGrimJoe/Newbaru
           path: newbaru-runtime-checkout
 
       - uses: actions/setup-node@v4
@@ -194,7 +194,7 @@ jobs:
       - name: Checkout main Newbaru repo (the `nbaru` CLI source)
         uses: actions/checkout@v4
         with:
-          repository: MrGrimJoe/newbaru
+          repository: MrGrimJoe/Newbaru
           path: newbaru-checkout
 
       - uses: dtolnay/rust-toolchain@stable

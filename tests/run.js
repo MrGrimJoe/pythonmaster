@@ -1,7 +1,7 @@
 // Runs every test file in this directory as its own process.
 // Usage: node tests/run.js
 //
-// Set NEWBARU_RUNTIME_PATH to <checkout of MrGrimJoe/newbaru-ready-for-the-
+// Set NEWBARU_RUNTIME_PATH to <checkout of MrGrimJoe/Newbaru-ready-for-the-
 // real-world>/cli/src/templates/newbaru-runtime to also run the real-
 // tokenizer assertions in plugin.test.js and the full pipeline test in
 // integration.test.js. Without it, those two print what they skipped

@@ -4,7 +4,7 @@
 //   1. Always: against a hand-built fake token stream (no dependency on
 //      any Newbaru checkout — this is what runs on a bare `npm install`).
 //   2. If NEWBARU_RUNTIME_PATH is set (CI sets this to a checkout of
-//      github.com/MrGrimJoe/newbaru): the SAME
+//      github.com/MrGrimJoe/Newbaru): the SAME
 //      assertions again, but tokenized by the real
 //      Back-end/Transpiler/Tokenizer.js. This is worth doing separately
 //      from the hand-built tokens: newbaru-reactive-state's own tests
@@ -86,7 +86,7 @@ const RUNTIME_PATH = process.env.NEWBARU_RUNTIME_PATH;
 if (!RUNTIME_PATH) {
   console.log(
     "\n(Skipping the real-tokenizer pass — set NEWBARU_RUNTIME_PATH to a checkout of " +
-      "github.com/MrGrimJoe/newbaru to also run these assertions " +
+      "github.com/MrGrimJoe/Newbaru to also run these assertions " +
       "through the real Tokenizer.js, not just the hand-built fake one.)"
   );
   report();

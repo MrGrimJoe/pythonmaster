@@ -11,7 +11,7 @@
 // well-commented patches is cheaper than adding a cross-plugin
 // dependency for it.
 //
-// Needs a local checkout of github.com/MrGrimJoe/newbaru.
+// Needs a local checkout of github.com/MrGrimJoe/Newbaru.
 // Point NEWBARU_RUNTIME_PATH at <checkout>/cli/src/templates/newbaru-runtime
 // (the directory that directly contains Back-end/) to run this test;
 // otherwise it prints why it's skipping and exits 0.
@@ -25,7 +25,7 @@ const RUNTIME_PATH = process.env.NEWBARU_RUNTIME_PATH;
 
 if (!RUNTIME_PATH) {
   console.log(
-    "SKIPPED: set NEWBARU_RUNTIME_PATH to <checkout of MrGrimJoe/newbaru>" +
+    "SKIPPED: set NEWBARU_RUNTIME_PATH to <checkout of MrGrimJoe/Newbaru>" +
       "/cli/src/templates/newbaru-runtime to run the full pipeline integration test."
   );
   report();

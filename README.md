@@ -223,7 +223,7 @@ Runs, always, with no external checkout needed:
 - `ba.test.js` — the committed `pythonmaster-<version>.ba` is intact (its checksum matches), names this package and version, and holds `newbaru.json` and `plugin.js` byte-identical to the repo's copies. Needs only Node.
 
 Additionally, if `NEWBARU_RUNTIME_PATH` is set to
-`<checkout of MrGrimJoe/newbaru>/cli/src/templates/newbaru-runtime`:
+`<checkout of MrGrimJoe/Newbaru>/cli/src/templates/newbaru-runtime`:
 - `plugin.test.js` re-runs its assertions through the **real** `Tokenizer.js` (not just the hand-built fake one) — this is how `newbaru-reactive-state`'s own tests caught a real tokenizer bug, so it's worth the extra pass here too
 - `integration.test.js` stages `pythonmaster/plugin.js` exactly the way `nbaru install` would (`Plugins/pythonmaster/plugin.js` + `plugins.json`), loads it through the **real** plugin host and transpiler (not a mock), and — using `jsdom` if installed — actually `eval`s the generated output and confirms `pythonmaster.getUsers()` really calls `fetch("/api/users", { method: "GET" })`. This test is a close copy of `newbaru-reactive-state`'s own `tests/integration.test.js`, including the same small set of transpiler patches (JS_BLOCK support, a token-joining fix, an ASI/semicolon fix) that any JS_BLOCK-emitting plugin needs — see that file's comments for why each one exists.
 
@@ -232,7 +232,7 @@ Additionally, if `NEWBARU_RUNTIME_PATH` is set to
 `.github/workflows/test.yml` has three jobs:
 
 - **`test`** — checks out this repo and, separately,
-  `MrGrimJoe/newbaru`, then runs `tests/run.js`
+  `MrGrimJoe/Newbaru`, then runs `tests/run.js`
   with `NEWBARU_RUNTIME_PATH` pointed at the second checkout — so CI runs
   the real integration test against the real transpiler, not a mock.
 - **`deploy-e2e`** — a genuine SSH deploy, start to finish, against a
