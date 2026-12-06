@@ -296,6 +296,28 @@ function sshBaseArgs(cfg, extra) {
   ].concat(extra || []);
 }
 
+// Quote a value for a remote shell, keeping a leading "~/" expandable.
+function shQuote(v) {
+  const q = (x) => "'" + String(x).replace(/'/g, "'\\''") + "'";
+  v = String(v);
+  if (v === "~") return "~";
+  if (v.startsWith("~/")) return "~/" + q(v.slice(2));
+  return q(v);
+}
+
+// Why a deploy directory is too dangerous to sync into, or null if it's fine.
+// Deploys mirror the project into this directory (rsync --delete / rm -rf), so
+// it must never be a home directory or a system root.
+function unsafeRemoteDir(resolved, home) {
+  const dir = String(resolved || "").replace(/\/+$/, "") || "/";
+  const h = String(home || "").replace(/\/+$/, "");
+  if (dir === "/") return "it is the server's root directory";
+  if (h && dir === h) return "it is your home directory on the server";
+  if (h && h.startsWith(dir + "/")) return "it contains your home directory";
+  if (dir.split("/").filter(Boolean).length < 2) return "it is a top-level system directory";
+  return null;
+}
+
 function haveBinary(name) {
   const result = spawnSync(name, ["--version"], { stdio: "ignore" });
   return !result.error;
@@ -321,7 +343,7 @@ async function cmdDeploySetup() {
     prompter.close();
     fail("a server hostname/IP is required");
   }
-  const user = await prompter.ask("SSH username", "root");
+  const user = await prompter.ask("SSH username (use a normal user, not root, if you can)", require("os").userInfo().username);
   const port = (await prompter.ask("SSH port", "22")).trim();
   const remotePath = await prompter.ask("Remote directory for this app", `pythonmaster-apps/${projectName}`);
   prompter.close();
@@ -419,8 +441,8 @@ function transferProject(cfg, projectDir, remoteFullPath) {
   if (scpResult.status !== 0) fail("scp upload failed");
 
   const extractCmd =
-    `rm -rf ${remoteFullPath} && mkdir -p ${remoteFullPath} && ` +
-    `tar -xzf /tmp/pythonmaster-upload.tar.gz -C ${remoteFullPath} && ` +
+    `rm -rf ${shQuote(remoteFullPath)} && mkdir -p ${shQuote(remoteFullPath)} && ` +
+    `tar -xzf /tmp/pythonmaster-upload.tar.gz -C ${shQuote(remoteFullPath)} && ` +
     `rm -f /tmp/pythonmaster-upload.tar.gz`;
   const extractResult = spawnSync("ssh", sshBaseArgs(cfg, [extractCmd]), { stdio: "inherit" });
   if (extractResult.status !== 0) fail("failed to extract the project on the server");
@@ -549,11 +571,18 @@ async function cmdDeploy() {
   // raw string the user typed at 'deploy setup' time.
   const resolvePath = spawnSync(
     "ssh",
-    sshBaseArgs(cfg, [`mkdir -p ${cfg.remotePath} && cd ${cfg.remotePath} && pwd`]),
+    sshBaseArgs(cfg, [`mkdir -p ${shQuote(cfg.remotePath)} && cd ${shQuote(cfg.remotePath)} && pwd && echo "$HOME"`]),
     { encoding: "utf8" }
   );
   if (resolvePath.status !== 0) fail("could not create/resolve the remote directory");
-  const remoteFullPath = resolvePath.stdout.trim();
+  const [remoteFullPath, remoteHome] = resolvePath.stdout.trim().split("\n");
+  const unsafe = unsafeRemoteDir(remoteFullPath, remoteHome);
+  if (unsafe) {
+    fail(
+      `refusing to deploy into '${remoteFullPath}': ${unsafe}. A deploy replaces everything in this ` +
+        "directory with your project. Pick a dedicated folder (e.g. pythonmaster-apps/<name>) in .pythonmaster/deploy.json."
+    );
+  }
 
   transferProject(cfg, projectDir, remoteFullPath);
   log("Uploaded.");
@@ -636,4 +665,6 @@ function main() {
   }
 }
 
-main();
+if (require.main === module) main();
+
+module.exports = { shQuote, unsafeRemoteDir };

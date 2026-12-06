@@ -42,9 +42,30 @@ test("deploy without running setup first fails clearly, doesn't hang", () => {
   assert.ok(/deploy setup/.test(result.stderr));
 });
 
+// ---- safety guard on the deploy directory (no ssh needed)
+{
+  const { shQuote, unsafeRemoteDir } = require("../bin/pythonmaster.js");
+  test("deploy refuses to sync into a home directory, a system root, or a parent of home", () => {
+    assert.ok(unsafeRemoteDir("/root", "/root"), "home itself");
+    assert.ok(unsafeRemoteDir("/home/alice", "/home/alice/"), "home with trailing slash");
+    assert.ok(unsafeRemoteDir("/", "/home/alice"), "root");
+    assert.ok(unsafeRemoteDir("/home", "/home/alice"), "parent of home");
+    assert.ok(unsafeRemoteDir("/var", "/home/alice"), "top-level directory");
+    assert.strictEqual(unsafeRemoteDir("/home/alice/pythonmaster-apps/shop", "/home/alice"), null);
+    assert.strictEqual(unsafeRemoteDir("/srv/apps/shop", "/home/alice"), null);
+  });
+  test("remote paths are shell-quoted, keeping ~/ expandable", () => {
+    assert.strictEqual(shQuote("/srv/my app"), "'/srv/my app'");
+    assert.strictEqual(shQuote("a'b"), "'a'\\''b'");
+    assert.strictEqual(shQuote("~/apps/x"), "~/'apps/x'");
+    assert.strictEqual(shQuote("; rm -rf /"), "'; rm -rf /'");
+  });
+}
+
 if (!haveBinary("ssh") || !haveBinary("ssh-keygen")) {
   console.log("SKIPPED: ssh/ssh-keygen not on PATH — install an OpenSSH client to run the setup tests.");
-  report();
+  
+report();
 } else {
   test("deploy setup: all four interactive prompts are actually consumed", () => {
     // Regression test for a real bug found while building this: creating
